@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom3D — Studio</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0a0f;--bg2:#111118;--bg3:#1a1a24;
+    --border:#2a2a38;--border2:#3a3a50;
+    --text:#e8e8f0;--text2:#9090a8;--text3:#5a5a72;
+    --accent:#7f77dd;--accent2:#534ab7;
+    --teal:#1d9e75;--coral:#d85a30;--amber:#ba7517;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px}
+
+  /* ── NAV ── */
+  nav{
+    display:flex;align-items:center;gap:0;
+    background:var(--bg2);border-bottom:1px solid var(--border);
+    padding:0 20px;height:48px;
+  }
+  .nav-logo{font-size:16px;font-weight:700;letter-spacing:0.04em;color:var(--accent);margin-right:24px;text-decoration:none}
+  .nav-logo span{color:var(--text2);font-weight:400}
+  .nav-links{display:flex;gap:2px}
+  .nav-link{
+    display:flex;align-items:center;gap:6px;
+    padding:6px 14px;border-radius:6px;
+    text-decoration:none;color:var(--text2);font-size:13px;
+    transition:all 0.15s;
+  }
+  .nav-link:hover{background:var(--bg3);color:var(--text)}
+  .nav-link.active{background:var(--bg3);color:var(--accent)}
+  .nav-link svg{width:15px;height:15px;flex-shrink:0}
+
+  /* ── HERO ── */
+  .hero{
+    text-align:center;padding:48px 24px 32px;
+    border-bottom:1px solid var(--border);
+  }
+  .hero h1{font-size:36px;font-weight:700;letter-spacing:0.02em;margin-bottom:8px}
+  .hero h1 span{color:var(--accent)}
+  .hero p{color:var(--text2);font-size:15px;max-width:520px;margin:0 auto 28px}
+  .hero-cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .hero-card{
+    background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+    padding:16px 20px;width:200px;text-align:left;text-decoration:none;
+    color:var(--text);transition:all 0.15s;cursor:pointer;
+  }
+  .hero-card:hover{border-color:var(--border2);transform:translateY(-2px);background:var(--bg3)}
+  .hero-card .hc-icon{font-size:22px;margin-bottom:10px}
+  .hero-card .hc-title{font-size:14px;font-weight:600;margin-bottom:4px}
+  .hero-card .hc-desc{font-size:12px;color:var(--text2);line-height:1.5}
+
+  /* ── APP ── */
+  .app-layout{display:flex;height:calc(100vh - 48px - 137px)}
+  .sidebar{
+    width:220px;flex-shrink:0;background:var(--bg2);
+    border-right:1px solid var(--border);
+    display:flex;flex-direction:column;padding:12px 8px;gap:4px;
+  }
+  .sidebar-label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.08em;padding:6px 8px 4px;text-transform:uppercase}
+  .gen-btn{
+    display:flex;align-items:center;gap:8px;
+    padding:7px 10px;border-radius:6px;border:none;
+    background:transparent;color:var(--text2);font-size:13px;
+    cursor:pointer;text-align:left;transition:all 0.15s;width:100%;
+  }
+  .gen-btn:hover{background:var(--bg3);color:var(--text)}
+  .gen-btn.active{background:var(--accent2);color:#fff}
+  .gen-btn .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+  .main-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;object-fit:contain}
+  .canvas-wrap{flex:1;background:#0a0a0f;overflow:hidden;position:relative}
+
+  /* ── CONTROLS BAR ── */
+  .controls-bar{
+    background:var(--bg2);border-top:1px solid var(--border);
+    padding:10px 16px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;
+  }
+  .ctrl{display:flex;align-items:center;gap:8px}
+  .ctrl label{font-size:11px;color:var(--text2);white-space:nowrap;min-width:64px}
+  .ctrl input[type=range]{width:100px;accent-color:var(--accent)}
+  .ctrl span{font-size:11px;font-weight:600;color:var(--text);min-width:28px}
+  .ctrl-sep{width:1px;height:24px;background:var(--border);margin:0 4px}
+  .btn{
+    display:flex;align-items:center;gap:5px;
+    padding:5px 12px;border-radius:6px;border:1px solid var(--border2);
+    background:transparent;color:var(--text2);font-size:12px;cursor:pointer;
+    transition:all 0.15s;
+  }
+  .btn:hover{background:var(--bg3);color:var(--text)}
+  .btn.danger{color:var(--coral);border-color:var(--coral)}
+  .fps{margin-left:auto;font-size:11px;color:var(--text3)}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="index.html">Axiom<span>3D</span></a>
+  <div class="nav-links">
+    <a class="nav-link active" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3L2 8l10 5 10-5-10-5zM2 16l10 5 10-5M2 12l10 5 10-5"/></svg>
+      Générateurs
+    </a>
+    <a class="nav-link" href="geometry.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l9 6v8l-9 6-9-6V8l9-6z"/></svg>
+      Géométrie 3D
+    </a>
+    <a class="nav-link" href="equations.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/><path d="M18 13v3l2 1"/></svg>
+      Équations
+    </a>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Axiom<span>3D</span></h1>
+  <p>Studio de génération d'art 3D isométrique — formes sinusoïdales, géométrie paramétrique, tracé d'équations.</p>
+  <div class="hero-cards">
+    <a class="hero-card" href="index.html">
+      <div class="hc-icon">〜</div>
+      <div class="hc-title">Générateurs</div>
+      <div class="hc-desc">6 modes sinusoïdaux animés en temps réel</div>
+    </a>
+    <a class="hero-card" href="geometry.html">
+      <div class="hc-icon">⬡</div>
+      <div class="hc-title">Géométrie 3D</div>
+      <div class="hc-desc">Solides définis par sommets &amp; arêtes, perspective conique</div>
+    </a>
+    <a class="hero-card" href="equations.html">
+      <div class="hc-icon">∫</div>
+      <div class="hc-title">Équations</div>
+      <div class="hc-desc">Tracé de surfaces implicites, explicites, paramétriques</div>
+    </a>
+  </div>
+</div>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-label">Générateur</div>
+    <button class="gen-btn active" data-gen="terrain"><span class="dot" style="background:#1d9e75"></span>Terrain sinusoïdal</button>
+    <button class="gen-btn" data-gen="tore"><span class="dot" style="background:#7f77dd"></span>Tore ondulant</button>
+    <button class="gen-btn" data-gen="spirale"><span class="dot" style="background:#d4537e"></span>Tour spirale</button>
+    <button class="gen-btn" data-gen="lissajous"><span class="dot" style="background:#378add"></span>Cube Lissajous</button>
+    <button class="gen-btn" data-gen="mandala"><span class="dot" style="background:#ba7517"></span>Mandala iso</button>
+    <button class="gen-btn" data-gen="particules"><span class="dot" style="background:#639922"></span>Champ particules</button>
+    <button class="gen-btn" data-gen="fusion"><span class="dot" style="background:#d85a30"></span>Fusion</button>
+  </aside>
+
+  <div class="main-area">
+    <div class="canvas-wrap">
+      <canvas id="cv"></canvas>
+    </div>
+    <div class="controls-bar" id="ctrl-panel"></div>
+  </div>
+</div>
+
+<script>
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+let W,H;
+function resize(){
+  const wrap=cv.parentElement;
+  W=cv.width=wrap.clientWidth;
+  H=cv.height=wrap.clientHeight;
+}
+resize();
+window.addEventListener('resize',resize);
+
+let paused=false,t=0,last=performance.now(),frames=0,fps=0;
+let currentGen='terrain';
+
+const params={
+  speed:   {label:'vitesse',  min:0.1,max:3,  step:0.1,val:1},
+  freq:    {label:'fréquence',min:0.1,max:4,  step:0.1,val:1},
+  amp:     {label:'amplitude',min:0.1,max:3,  step:0.1,val:1},
+  density: {label:'densité',  min:4,  max:40, step:1,  val:20},
+  hueBase: {label:'teinte',   min:0,  max:360,step:1,  val:180},
+  hueSpan: {label:'palette',  min:10, max:300,step:5,  val:120},
+  twist:   {label:'torsion',  min:0,  max:6,  step:0.1,val:1},
+  layers:  {label:'couches',  min:8,  max:80, step:1,  val:40},
+};
+
+const genParams={
+  terrain:  ['speed','freq','amp','density','hueBase','hueSpan'],
+  tore:     ['speed','freq','amp','layers','hueBase','hueSpan'],
+  spirale:  ['speed','freq','amp','layers','twist','hueBase'],
+  lissajous:['speed','freq','amp','layers','hueBase','hueSpan'],
+  mandala:  ['speed','freq','amp','density','hueBase','hueSpan'],
+  particules:['speed','freq','amp','density','hueBase','hueSpan'],
+  fusion:   ['speed','freq','amp','density','hueBase','hueSpan'],
+};
+
+function P(k){return params[k].val}
+const iso=(x,y,z,cx,cy)=>({x:cx+(x-y)*0.866,y:cy+(x+y)*0.5-z});
+
+const generators={
+  terrain(t){
+    ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+    const cx=W/2,cy=H*0.52;
+    const N=Math.round(P('density')),sp=Math.min(W,H)*0.7/N;
+    const cells=[];
+    for(let xi=0;xi<N;xi++)for(let yi=0;yi<N;yi++){
+      const xw=(xi-N/2)*sp,yw=(yi-N/2)*sp;
+      const z=60*P('amp')*Math.sin(xi*0.25*P('freq')+t)*Math.cos(yi*0.22*P('freq')+t*0.8);
+      const p=iso(xw,yw,z,cx,cy);
+      cells.push({xi,yi,z,sx:p.x,sy:p.y});
+    }
+    cells.sort((a,b)=>(a.xi+a.yi)-(b.xi+b.yi));
+    const map=new Map(cells.map(c=>[c.xi+','+c.yi,c]));
+    for(const {xi,yi,z,sx,sy} of cells){
+      if(xi>=N-1||yi>=N-1)continue;
+      const c2=map.get((xi+1)+','+yi),c3=map.get(xi+','+(yi+1)),c4=map.get((xi+1)+','+(yi+1));
+      if(!c2||!c3||!c4)continue;
+      const tn=(z+60)/120,h=P('hueBase')+P('hueSpan')*tn,l=22+28*tn;
+      ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(c2.sx,c2.sy);ctx.lineTo(c4.sx,c4.sy);ctx.lineTo(c3.sx,c3.sy);ctx.closePath();
+      ctx.fillStyle=`hsl(${h},65%,${l}%)`;ctx.fill();
+      ctx.strokeStyle=`hsl(${h},45%,${l-10}%)`;ctx.lineWidth=0.4;ctx.stroke();
+    }
+  },
+  tore(t){
+    ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+    const cx=W/2,cy=H/2,rings=Math.round(P('layers')),pts=80;
+    for(let i=0;i<rings;i++){
+      const phase=(i/rings)*Math.PI*2;
+      const R=Math.min(W,H)*0.22+22*P('amp')*Math.sin(phase*2+t*P('freq')*0.7);
+      const r=20+10*P('amp')*Math.sin(phase*3+t*P('freq')*1.1);
+      const hue=P('hueBase')+P('hueSpan')*Math.sin(phase+t*0.5);
+      ctx.beginPath();
+      for(let j=0;j<=pts;j++){
+        const a=(j/pts)*Math.PI*2;
+        const x3=(R+r*Math.cos(a))*Math.cos(phase+t*0.3*P('speed'));
+        const y3=(R+r*Math.cos(a))*Math.sin(phase+t*0.3*P('speed'));
+        const z3=r*Math.sin(a);
+        const p=iso(x3,y3,z3*0.8,cx,cy);
+        j===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);
+      }
+      ctx.strokeStyle=`hsla(${hue},70%,58%,0.6)`;ctx.lineWidth=1.2;ctx.stroke();
+    }
+  },
+  spirale(t){
+    ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+    const cx=W/2,cy=H*0.78,layers=Math.round(P('layers'));
+    for(let i=layers;i>=0;i--){
+      const frac=i/layers,z=i*3.5;
+      const angle=frac*Math.PI*2*P('twist')+t*0.8*P('speed');
+      const r=Math.min(W,H)*0.16*P('amp')*(0.25+0.75*Math.abs(Math.sin(frac*Math.PI*P('freq')*0.8+t*0.4)));
+      const ox=r*0.3*Math.cos(angle),oy=r*0.15*Math.sin(angle);
+      const sx=cx+ox-(oy*0.5),sy=cy+oy*0.5-z;
+      const hue=P('hueBase')+90*Math.sin(frac*Math.PI*3+t*0.6);
+      ctx.beginPath();
+      for(let j=0;j<=16;j++){const a=(j/16)*Math.PI*2;ctx.lineTo(sx+r*0.45*Math.cos(a),sy+r*0.22*Math.sin(a));}
+      ctx.closePath();
+      ctx.fillStyle=`hsla(${hue},65%,55%,0.5)`;ctx.fill();
+      ctx.strokeStyle=`hsla(${hue},65%,38%,0.35)`;ctx.lineWidth=0.5;ctx.stroke();
+    }
+  },
+  lissajous(t){
+    ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+    const cx=W/2,cy=H/2,f=P('freq'),nc=Math.max(2,Math.round(P('layers')/10));
+    const R=Math.min(W,H)*0.22*P('amp');
+    for(let ci=0;ci<nc;ci++){
+      const fx=1+ci,fy=2+ci%3,fz=1+ci%2,d=(ci/nc)*Math.PI;
+      ctx.beginPath();
+      for(let i=0;i<=500;i++){
+        const s=(i/500)*Math.PI*2;
+        const x=R*Math.sin(fx*f*s+d+t*0.3*P('speed'));
+        const y=R*Math.sin(fy*f*s+t*0.2*P('speed'));
+        const z=R*Math.sin(fz*f*s+d*0.5+t*0.25*P('speed'));
+        const p=iso(x,y,z*0.8,cx,cy);
+        i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);
+      }
+      const hue=P('hueBase')+P('hueSpan')*(ci/nc);
+      ctx.strokeStyle=`hsla(${hue},72%,62%,0.85)`;ctx.lineWidth=1.5;ctx.stroke();
+    }
+  },
+  mandala(t){
+    ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+    const cx=W/2,cy=H/2,rings=Math.round(P('density')/2);
+    const scale=Math.min(W,H)/420;
+    for(let r=0;r<rings;r++){
+      const n=3+r*2,base=(15+r*13)*scale,amp2=(6+r*2.5)*P('amp')*scale;
+      const rot=t*(r%2===0?0.4:-0.3)*P('speed')+r*0.5;
+      ctx.beginPath();
+      for(let i=0;i<=200;i++){
+        const a=(i/200)*Math.PI*2+rot,rad=base+amp2*Math.sin(n*a*P('freq')+t*0.8);
+        const wx=rad*Math.cos(a),wy=rad*Math.sin(a),iz=rad*0.3*Math.sin(n*a*0.5+t*0.5);
+        const p=iso(wx,wy,iz,cx,cy);
+        i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);
+      }
+      const hue=P('hueBase')+r*(P('hueSpan')/rings)+t*15;
+      ctx.strokeStyle=`hsla(${hue},75%,58%,0.85)`;ctx.lineWidth=1.2;ctx.stroke();
+    }
+  },
+  particules(t){
+    ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+    const cx=W/2,cy=H/2+10,N=Math.round(P('density'));
+    const sp=Math.min(W,H)*0.7/N;
+    const pts=[];
+    for(let xi=0;xi<N;xi++)for(let yi=0;yi<N;yi++){
+      const x=(xi-N/2)*sp,y=(yi-N/2)*sp,d=Math.sqrt(x*x+y*y);
+      const z=40*P('amp')*Math.sin(d*0.1*P('freq')-t*1.2*P('speed'));
+      const p=iso(x,y,z,cx,cy);
+      pts.push({ix:p.x,iy:p.y,phase:d*0.1*P('freq')-t*1.2});
+    }
+    pts.sort((a,b)=>a.iy-b.iy);
+    pts.forEach(({ix,iy,phase})=>{
+      const hue=P('hueBase')+P('hueSpan')*0.5*Math.sin(phase),r=2.2+1.3*Math.sin(phase);
+      ctx.beginPath();ctx.arc(ix,iy,r,0,Math.PI*2);
+      ctx.fillStyle=`hsla(${hue},72%,58%,0.9)`;ctx.fill();
+    });
+  },
+  fusion(t){
+    ctx.fillStyle='rgba(10,10,15,0.18)';ctx.fillRect(0,0,W,H);
+    const cx=W/2,cy=H/2,N=Math.round(P('density'));
+    const sp=Math.min(W,H)*0.5/N;
+    for(let xi=0;xi<N;xi++)for(let yi=0;yi<N;yi++){
+      const xw=(xi-N/2)*sp,yw=(yi-N/2)*sp,d=Math.sqrt(xw*xw+yw*yw);
+      const z=35*P('amp')*Math.sin(xi*0.3*P('freq')+t)*Math.cos(yi*0.25+t*0.7)+20*Math.sin(d*0.08-t*1.1*P('speed'));
+      const p=iso(xw,yw,z,cx,cy);
+      const hue=P('hueBase')+P('hueSpan')*0.5*Math.sin(d*0.1+t),r=1.8+1.2*Math.sin(d*0.15+t);
+      ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);
+      ctx.fillStyle=`hsla(${hue},70%,55%,0.7)`;ctx.fill();
+    }
+    const scale=Math.min(W,H)/420;
+    for(let r=0;r<5;r++){
+      const n=4+r*2,base=(20+r*18)*scale;
+      ctx.beginPath();
+      for(let i=0;i<=200;i++){
+        const a=(i/200)*Math.PI*2+t*0.2*(r%2===0?1:-1)*P('speed');
+        const rad=base+12*P('amp')*scale*Math.sin(n*a*P('freq')+t);
+        const wx=rad*Math.cos(a),wy=rad*Math.sin(a),iz=rad*0.3*Math.sin(n*a*0.5+t);
+        const p=iso(wx,wy,iz,cx,cy);
+        i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);
+      }
+      ctx.strokeStyle=`hsla(${P('hueBase')+70+r*25+t*10},75%,62%,0.4)`;ctx.lineWidth=1;ctx.stroke();
+    }
+  }
+};
+
+function buildControls(gen){
+  const panel=document.getElementById('ctrl-panel');
+  panel.innerHTML='';
+  const keys=genParams[gen]||[];
+  keys.forEach(k=>{
+    const p=params[k];
+    const row=document.createElement('div');row.className='ctrl';
+    const lbl=document.createElement('label');lbl.textContent=p.label;
+    const inp=document.createElement('input');inp.type='range';inp.min=p.min;inp.max=p.max;inp.step=p.step;inp.value=p.val;
+    const out=document.createElement('span');out.textContent=p.val.toFixed(1);
+    inp.addEventListener('input',()=>{p.val=parseFloat(inp.value);out.textContent=p.val.toFixed(1);});
+    row.append(lbl,inp,out);panel.appendChild(row);
+  });
+  const sep=document.createElement('div');sep.className='ctrl-sep';panel.appendChild(sep);
+  const btnP=document.createElement('button');btnP.className='btn';btnP.id='btn-pause';btnP.innerHTML='⏸ pause';
+  const btnR=document.createElement('button');btnR.className='btn';btnR.innerHTML='↺ reset';btnR.onclick=()=>t=0;
+  const btnC=document.createElement('button');btnC.className='btn danger';btnC.innerHTML='↓ capturer';
+  btnC.onclick=()=>{const a=document.createElement('a');a.download='axiom3d_'+gen+'_'+Date.now()+'.png';a.href=cv.toDataURL();a.click();};
+  btnP.onclick=function(){paused=!paused;this.innerHTML=paused?'▶ reprendre':'⏸ pause';};
+  const fps_el=document.createElement('span');fps_el.className='fps';fps_el.id='fps';
+  panel.append(btnP,btnR,btnC,fps_el);
+}
+
+document.querySelectorAll('.gen-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.gen-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentGen=btn.dataset.gen;t=0;
+    buildControls(currentGen);
+  });
+});
+
+buildControls(currentGen);
+
+let lastFps=performance.now();
+function loop(now){
+  if(!paused){
+    t+=(now-last)/1000*P('speed');
+    frames++;
+    if(now-lastFps>800){
+      fps=Math.round(frames*1000/(now-lastFps));
+      frames=0;lastFps=now;
+      const el=document.getElementById('fps');
+      if(el)el.textContent=fps+' fps';
+    }
+    generators[currentGen](t);
+  }
+  last=now;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

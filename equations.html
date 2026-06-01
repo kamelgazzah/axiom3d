@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Axiom3D — Équations</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0a0f;--bg2:#111118;--bg3:#1a1a24;--bg4:#22223a;
+    --border:#2a2a38;--border2:#3a3a50;
+    --text:#e8e8f0;--text2:#9090a8;--text3:#5a5a72;
+    --accent:#7f77dd;--accent2:#534ab7;
+    --teal:#1d9e75;--coral:#d85a30;--amber:#ba7517;--green:#639922;
+    --red:#e24b4a;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:13px}
+
+  nav{display:flex;align-items:center;gap:0;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 20px;height:48px;}
+  .nav-logo{font-size:16px;font-weight:700;letter-spacing:0.04em;color:var(--accent);margin-right:24px;text-decoration:none}
+  .nav-logo span{color:var(--text2);font-weight:400}
+  .nav-links{display:flex;gap:2px}
+  .nav-link{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:6px;text-decoration:none;color:var(--text2);font-size:13px;transition:all 0.15s;}
+  .nav-link:hover{background:var(--bg3);color:var(--text)}
+  .nav-link.active{background:var(--bg3);color:var(--accent)}
+
+  .layout{display:flex;height:calc(100vh - 48px)}
+
+  /* ── PANEL ── */
+  .panel{width:320px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  .panel-scroll{flex:1;overflow-y:auto;padding:14px}
+  .panel-scroll::-webkit-scrollbar{width:4px}
+  .panel-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+  .section-title{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin:14px 0 8px}
+  .section-title:first-child{margin-top:0}
+
+  /* ── MODE SELECTOR ── */
+  .mode-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:4px}
+  .mode-btn{
+    padding:8px 4px;border-radius:6px;border:1px solid var(--border);
+    background:transparent;color:var(--text2);font-size:11px;cursor:pointer;text-align:center;
+    transition:all 0.15s;line-height:1.4;
+  }
+  .mode-btn:hover{border-color:var(--border2);background:var(--bg3);color:var(--text)}
+  .mode-btn.active{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .mode-icon{font-size:16px;display:block;margin-bottom:3px}
+
+  /* ── INPUT ZONE ── */
+  .eq-block{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px}
+  .eq-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px}
+  .eq-input{
+    width:100%;background:var(--bg);border:1px solid var(--border);
+    color:var(--text);border-radius:6px;padding:8px 10px;
+    font-size:13px;font-family:'Courier New',monospace;
+    resize:vertical;min-height:36px;transition:border 0.15s;
+  }
+  .eq-input:focus{outline:none;border-color:var(--accent)}
+  .eq-input.error{border-color:var(--red)}
+  .eq-hint{font-size:10px;color:var(--text3);margin-top:5px;line-height:1.5}
+  .eq-hint code{color:var(--text2);background:var(--bg);padding:1px 4px;border-radius:3px}
+
+  /* ── EXAMPLES ── */
+  .example-chip{
+    display:inline-block;padding:3px 8px;border-radius:12px;
+    border:1px solid var(--border);background:transparent;
+    color:var(--text2);font-size:11px;cursor:pointer;margin:2px;
+    font-family:'Courier New',monospace;transition:all 0.15s;
+  }
+  .example-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--bg3)}
+
+  /* ── SLIDERS ── */
+  .slider-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .slider-row label{font-size:11px;color:var(--text2);min-width:80px}
+  .slider-row input[type=range]{flex:1;accent-color:var(--accent)}
+  .slider-row span{font-size:11px;font-weight:600;color:var(--text);min-width:36px;text-align:right}
+  .color-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .color-row label{font-size:11px;color:var(--text2);min-width:80px}
+  .color-row input[type=color]{width:36px;height:24px;border:1px solid var(--border);border-radius:4px;background:none;cursor:pointer}
+
+  /* ── ERROR ── */
+  .error-msg{
+    padding:8px 10px;border-radius:6px;font-size:12px;
+    background:rgba(226,75,74,0.1);border:1px solid rgba(226,75,74,0.3);
+    color:#f09595;margin-bottom:8px;display:none;
+  }
+
+  /* ── ACTIONS ── */
+  .action-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    display:flex;align-items:center;gap:5px;padding:7px 14px;border-radius:6px;
+    border:1px solid var(--border2);background:transparent;color:var(--text2);
+    font-size:12px;cursor:pointer;transition:all 0.15s;
+  }
+  .btn:hover{background:var(--bg3);color:var(--text)}
+  .btn.primary{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .btn.primary:hover{background:var(--accent)}
+  .btn.danger{color:var(--coral);border-color:var(--coral)}
+
+  /* ── CANVAS ── */
+  .canvas-area{flex:1;display:flex;flex-direction:column}
+  .canvas-wrap{flex:1;background:#0a0a0f;position:relative;overflow:hidden}
+  canvas{display:block;width:100%;height:100%}
+  .canvas-overlay{position:absolute;bottom:12px;right:12px;display:flex;gap:8px;}
+  .ov-btn{padding:6px 12px;border-radius:6px;border:1px solid var(--border2);background:rgba(10,10,15,0.85);color:var(--text2);font-size:12px;cursor:pointer;transition:all 0.15s;}
+  .ov-btn:hover{color:var(--text);border-color:var(--accent)}
+  .ov-btn.danger{color:var(--coral)}
+  .loading{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+    padding:14px 20px;font-size:13px;color:var(--text2);display:none;
+  }
+
+  .info-bar{padding:8px 16px;background:var(--bg2);border-top:1px solid var(--border);font-size:11px;color:var(--text3);display:flex;gap:16px;align-items:center;}
+  .info-bar b{color:var(--text2)}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="index.html">Axiom<span>3D</span></a>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3L2 8l10 5 10-5-10-5zM2 16l10 5 10-5M2 12l10 5 10-5"/></svg>
+      Générateurs
+    </a>
+    <a class="nav-link" href="geometry.html">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l9 6v8l-9 6-9-6V8l9-6z"/></svg>
+      Géométrie 3D
+    </a>
+    <a class="nav-link active" href="equations.html">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg>
+      Équations
+    </a>
+  </div>
+</nav>
+
+<div class="layout">
+  <div class="panel">
+    <div class="panel-scroll">
+
+      <div class="section-title">Type d'équation</div>
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="explicit">
+          <span class="mode-icon">z</span>z = f(x,y)
+        </button>
+        <button class="mode-btn" data-mode="implicit">
+          <span class="mode-icon">∮</span>f(x,y,z)=0
+        </button>
+        <button class="mode-btn" data-mode="curve3d">
+          <span class="mode-icon">~</span>courbe 3D
+        </button>
+        <button class="mode-btn" data-mode="surface">
+          <span class="mode-icon">⊙</span>surf. param.
+        </button>
+        <button class="mode-btn" data-mode="curve2d">
+          <span class="mode-icon">∫</span>courbe 2D
+        </button>
+        <button class="mode-btn" data-mode="polar">
+          <span class="mode-icon">◎</span>polaire
+        </button>
+      </div>
+
+      <div id="error-msg" class="error-msg"></div>
+
+      <!-- EXPLICIT -->
+      <div id="form-explicit">
+        <div class="eq-block">
+          <div class="eq-label">z = f(x, y)</div>
+          <textarea class="eq-input" id="eq-explicit" rows="2">sin(x) * cos(y)</textarea>
+          <div class="eq-hint">Variables : <code>x</code>, <code>y</code>. Opérateurs : <code>^</code> <code>*</code> <code>/</code> <code>+</code> <code>-</code><br>Fonctions : <code>sin</code> <code>cos</code> <code>tan</code> <code>sqrt</code> <code>abs</code> <code>exp</code> <code>log</code> <code>pi</code> <code>e</code></div>
+        </div>
+        <div class="section-title">Exemples</div>
+        <div>
+          <span class="example-chip" data-eq="sin(x) * cos(y)" data-mode="explicit">sin(x)cos(y)</span>
+          <span class="example-chip" data-eq="sin(sqrt(x^2 + y^2)) / sqrt(x^2 + y^2 + 0.01)" data-mode="explicit">sinc(r)</span>
+          <span class="example-chip" data-eq="(x^2 + y^2) / 20 - 3" data-mode="explicit">paraboloïde</span>
+          <span class="example-chip" data-eq="sin(x^2 + y^2) * exp(-0.05*(x^2+y^2))" data-mode="explicit">chapeau mex.</span>
+          <span class="example-chip" data-eq="sin(3*x)*cos(3*y) + sin(5*y)*cos(2*x)" data-mode="explicit">interférence</span>
+          <span class="example-chip" data-eq="abs(sin(x)) * abs(cos(y))" data-mode="explicit">|sin||cos|</span>
+          <span class="example-chip" data-eq="sin(x + sin(y))" data-mode="explicit">sin oscillant</span>
+          <span class="example-chip" data-eq="2*sin(sqrt(x^2+y^2)) + cos(x)*sin(y)*2" data-mode="explicit">vagues croisées</span>
+        </div>
+      </div>
+
+      <!-- IMPLICIT -->
+      <div id="form-implicit" style="display:none">
+        <div class="eq-block">
+          <div class="eq-label">f(x, y, z) = 0 — surface implicite</div>
+          <textarea class="eq-input" id="eq-implicit" rows="2">x^2 + y^2 + z^2 - 1</textarea>
+          <div class="eq-hint">Variables : <code>x</code>, <code>y</code>, <code>z</code>. Le tracé cherche les zéros par marching squares (coupes z).</div>
+        </div>
+        <div class="section-title">Exemples</div>
+        <div>
+          <span class="example-chip" data-eq="x^2 + y^2 + z^2 - 1" data-mode="implicit">sphère</span>
+          <span class="example-chip" data-eq="x^2 + y^2 - z^2 - 0.5" data-mode="implicit">hyperboloïde</span>
+          <span class="example-chip" data-eq="(x^2+y^2+z^2+0.75)^2 - 3*(x^2*z+y^2*z)" data-mode="implicit">tore implicite</span>
+          <span class="example-chip" data-eq="x^2*(x^2-1) + y^2*(y^2-1) + z^2 - 0.1" data-mode="implicit">lemniscate 3D</span>
+          <span class="example-chip" data-eq="sin(x)*cos(y) - z" data-mode="implicit">sin/cos iso</span>
+          <span class="example-chip" data-eq="cos(x) + cos(y) + cos(z)" data-mode="implicit">Schwartz P</span>
+        </div>
+      </div>
+
+      <!-- CURVE 3D -->
+      <div id="form-curve3d" style="display:none">
+        <div class="eq-block">
+          <div class="eq-label">x(t), y(t), z(t)</div>
+          <textarea class="eq-input" id="eq-cx" rows="1">cos(t)</textarea>
+          <textarea class="eq-input" id="eq-cy" rows="1" style="margin-top:5px">sin(t)</textarea>
+          <textarea class="eq-input" id="eq-cz" rows="1" style="margin-top:5px">t / (2*pi)</textarea>
+          <div class="eq-hint">Variable : <code>t</code></div>
+        </div>
+        <div class="slider-row"><label>t min</label><input type="range" id="tmin" min="-20" max="0" step="0.1" value="-6.28"><span id="tmin-out">-6.28</span></div>
+        <div class="slider-row"><label>t max</label><input type="range" id="tmax" min="0" max="20" step="0.1" value="6.28"><span id="tmax-out">6.28</span></div>
+        <div class="slider-row"><label>Résolution</label><input type="range" id="cres" min="50" max="2000" step="50" value="500"><span id="cres-out">500</span></div>
+        <div class="section-title">Exemples</div>
+        <div>
+          <span class="example-chip" data-cx="cos(t)" data-cy="sin(t)" data-cz="t/(2*pi)" data-mode="curve3d">hélice</span>
+          <span class="example-chip" data-cx="cos(t)+cos(3*t)/2" data-cy="sin(t)-sin(3*t)/2" data-cz="sin(5*t)/3" data-mode="curve3d">nœud torique</span>
+          <span class="example-chip" data-cx="sin(t)*cos(3*t)" data-cy="sin(t)*sin(3*t)" data-cz="cos(t)" data-mode="curve3d">Lissajous sph.</span>
+          <span class="example-chip" data-cx="(2+cos(3*t/2))*cos(t)" data-cy="(2+cos(3*t/2))*sin(t)" data-cz="sin(3*t/2)" data-mode="curve3d">nœud trèfle</span>
+          <span class="example-chip" data-cx="cos(t)*sin(2*t)" data-cy="sin(t)*sin(2*t)" data-cz="cos(2*t)" data-mode="curve3d">lemniscate 3D</span>
+        </div>
+      </div>
+
+      <!-- SURFACE PARAM -->
+      <div id="form-surface" style="display:none">
+        <div class="eq-block">
+          <div class="eq-label">x(u,v), y(u,v), z(u,v)</div>
+          <textarea class="eq-input" id="eq-sx" rows="1">cos(u)*sin(v)</textarea>
+          <textarea class="eq-input" id="eq-sy" rows="1" style="margin-top:5px">sin(u)*sin(v)</textarea>
+          <textarea class="eq-input" id="eq-sz" rows="1" style="margin-top:5px">cos(v)</textarea>
+          <div class="eq-hint">Variables : <code>u</code> (0→2π), <code>v</code> (0→π)</div>
+        </div>
+        <div class="slider-row"><label>u min</label><input type="range" id="umin" min="-7" max="0" step="0.1" value="0"><span id="umin-out">0</span></div>
+        <div class="slider-row"><label>u max</label><input type="range" id="umax" min="0" max="14" step="0.1" value="6.28"><span id="umax-out">6.28</span></div>
+        <div class="slider-row"><label>v min</label><input type="range" id="vmin" min="-7" max="0" step="0.1" value="0"><span id="vmin-out">0</span></div>
+        <div class="slider-row"><label>v max</label><input type="range" id="vmax" min="0" max="14" step="0.1" value="3.14"><span id="vmax-out">3.14</span></div>
+        <div class="slider-row"><label>Résolution U</label><input type="range" id="sresU" min="5" max="60" step="1" value="30"><span id="sresU-out">30</span></div>
+        <div class="slider-row"><label>Résolution V</label><input type="range" id="sresV" min="5" max="60" step="1" value="20"><span id="sresV-out">20</span></div>
+        <div class="section-title">Exemples</div>
+        <div>
+          <span class="example-chip" data-sx="cos(u)*sin(v)" data-sy="sin(u)*sin(v)" data-sz="cos(v)" data-mode="surface">sphère</span>
+          <span class="example-chip" data-sx="(2+cos(v))*cos(u)" data-sy="(2+cos(v))*sin(u)" data-sz="sin(v)" data-mode="surface">tore</span>
+          <span class="example-chip" data-sx="cos(u)*(3+cos(v/2)*sin(u)-sin(v/2)*sin(2*u))" data-sy="sin(u)*(3+cos(v/2)*sin(u)-sin(v/2)*sin(2*u))" data-sz="sin(v/2)*sin(u)+cos(v/2)*sin(2*u)" data-mode="surface">bouteille Klein</span>
+          <span class="example-chip" data-sx="u*cos(v)" data-sy="u*sin(v)" data-sz="log(u+0.01)+cos(v)" data-mode="surface">hélicoïde</span>
+          <span class="example-chip" data-sx="cosh(u)*cos(v)" data-sy="cosh(u)*sin(v)" data-sz="u" data-mode="surface">caténoïde</span>
+        </div>
+      </div>
+
+      <!-- CURVE 2D -->
+      <div id="form-curve2d" style="display:none">
+        <div class="eq-block">
+          <div class="eq-label">y = f(x) — courbe plane</div>
+          <textarea class="eq-input" id="eq-2d" rows="2">sin(x) + sin(2*x)/2 + sin(3*x)/3</textarea>
+        </div>
+        <div class="slider-row"><label>x min</label><input type="range" id="xmin2" min="-20" max="0" step="0.1" value="-10"><span id="xmin2-out">-10</span></div>
+        <div class="slider-row"><label>x max</label><input type="range" id="xmax2" min="0" max="20" step="0.1" value="10"><span id="xmax2-out">10</span></div>
+        <div class="section-title">Exemples</div>
+        <div>
+          <span class="example-chip" data-eq="sin(x)" data-mode="curve2d">sin(x)</span>
+          <span class="example-chip" data-eq="sin(x)/x" data-mode="curve2d">sinc</span>
+          <span class="example-chip" data-eq="x^3 - 3*x" data-mode="curve2d">x³-3x</span>
+          <span class="example-chip" data-eq="sin(x) + sin(2*x)/2 + sin(3*x)/3" data-mode="curve2d">série Fourier</span>
+          <span class="example-chip" data-eq="exp(-x^2/4)*cos(3*x)" data-mode="curve2d">paquet d'ondes</span>
+          <span class="example-chip" data-eq="floor(sin(x)*3)/3" data-mode="curve2d">sin quantifié</span>
+        </div>
+      </div>
+
+      <!-- POLAR -->
+      <div id="form-polar" style="display:none">
+        <div class="eq-block">
+          <div class="eq-label">r = f(θ) — coordonnées polaires</div>
+          <textarea class="eq-input" id="eq-polar" rows="2">1 + cos(theta)</textarea>
+          <div class="eq-hint">Variable : <code>theta</code> (θ). Résultat = rayon r.</div>
+        </div>
+        <div class="slider-row"><label>θ max (×π)</label><input type="range" id="thetaMax" min="1" max="10" step="0.5" value="2"><span id="thetaMax-out">2π</span></div>
+        <div class="section-title">Exemples</div>
+        <div>
+          <span class="example-chip" data-eq="1 + cos(theta)" data-mode="polar">cardioïde</span>
+          <span class="example-chip" data-eq="cos(3*theta)" data-mode="polar">rose à 3 ptls</span>
+          <span class="example-chip" data-eq="cos(4*theta)" data-mode="polar">rose à 8 ptls</span>
+          <span class="example-chip" data-eq="theta/6" data-mode="polar">spirale Archi.</span>
+          <span class="example-chip" data-eq="exp(0.2*theta)" data-mode="polar">spirale log.</span>
+          <span class="example-chip" data-eq="abs(cos(2*theta))" data-mode="polar">papillon</span>
+          <span class="example-chip" data-eq="1 + 0.5*sin(6*theta)" data-mode="polar">fleur</span>
+          <span class="example-chip" data-eq="cos(theta/3)" data-mode="polar">lemniscate</span>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:14px">Vue & rendu</div>
+      <div class="slider-row"><label>Rotation Y</label><input type="range" id="viewRotY" min="-180" max="180" step="1" value="30"><span id="viewRotY-out">30°</span></div>
+      <div class="slider-row"><label>Rotation X</label><input type="range" id="viewRotX" min="-90" max="90" step="1" value="25"><span id="viewRotX-out">25°</span></div>
+      <div class="slider-row"><label>Rotation auto</label><input type="range" id="viewAutoRot" min="0" max="2" step="0.05" value="0.3"><span id="viewAutoRot-out">0.30</span></div>
+      <div class="slider-row"><label>Échelle</label><input type="range" id="viewScale" min="10" max="200" step="5" value="70"><span id="viewScale-out">70</span></div>
+      <div class="slider-row"><label>Distance Z</label><input type="range" id="viewZ" min="1" max="10" step="0.1" value="4"><span id="viewZ-out">4.0</span></div>
+      <div class="slider-row"><label>Résolution</label><input type="range" id="viewRes" min="10" max="80" step="2" value="40"><span id="viewRes-out">40</span></div>
+
+      <div class="section-title">Couleurs</div>
+      <div class="color-row"><label>Couleur lignes</label><input type="color" id="lineColor" value="#7f77dd"></div>
+      <div class="slider-row"><label>Opacité</label><input type="range" id="lineAlpha" min="0.05" max="1" step="0.05" value="0.7"><span id="lineAlpha-out">0.70</span></div>
+      <div class="slider-row"><label>Coloration Z</label><input type="range" id="colorZ" min="0" max="1" step="0.05" value="0.8"><span id="colorZ-out">0.80</span></div>
+      <div class="slider-row"><label>Teinte base</label><input type="range" id="hueShift" min="0" max="360" step="5" value="260"><span id="hueShift-out">260</span></div>
+
+      <div class="section-title">Actions</div>
+      <div class="action-row">
+        <button class="btn primary" id="btn-trace">▶ Tracer</button>
+        <button class="btn" id="btn-cap2">↓ PNG</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="canvas-area">
+    <div class="canvas-wrap">
+      <canvas id="cv"></canvas>
+      <div id="loading" class="loading">Calcul en cours…</div>
+      <div class="canvas-overlay">
+        <button class="ov-btn" id="btn-pause2">⏸ Pause</button>
+        <button class="ov-btn" id="btn-reset2">↺ Reset</button>
+      </div>
+    </div>
+    <div class="info-bar">
+      <span>Mode : <b id="info-mode">explicit</b></span>
+      <span>Points : <b id="info-pts">—</b></span>
+      <span>Plage Z : <b id="info-range">—</b></span>
+      <span style="margin-left:auto"><b id="info-fps2">—</b> fps</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+let W,H;
+function resize(){W=cv.width=cv.parentElement.clientWidth;H=cv.height=cv.parentElement.clientHeight;}
+resize();window.addEventListener('resize',resize);
+
+let currentMode='explicit';
+let meshData=null;
+let animT=0,paused=false,last=performance.now(),fps=0,frames=0,lastFps=performance.now();
+
+// ── MATHJS SCOPE ──
+const mscope={pi:Math.PI,e:Math.E};
+
+function safeEval(expr,scope){
+  try{
+    const f=math.compile(expr);
+    return v=>{
+      try{const r=f.evaluate({...scope,...v});return typeof r==='number'&&isFinite(r)?r:NaN;}catch{return NaN;}
+    };
+  }catch(err){showError('Erreur de syntaxe : '+err.message);return null;}
+}
+
+function showError(msg){const el=document.getElementById('error-msg');el.style.display='block';el.textContent=msg;}
+function clearError(){document.getElementById('error-msg').style.display='none';}
+
+// ── MODE TOGGLE ──
+const modeKeys=['explicit','implicit','curve3d','surface','curve2d','polar'];
+document.querySelectorAll('.mode-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode=btn.dataset.mode;
+    modeKeys.forEach(m=>document.getElementById('form-'+m).style.display=m===currentMode?'block':'none');
+    document.getElementById('info-mode').textContent=currentMode;
+    clearError();
+  });
+});
+
+// ── SLIDERS ──
+function bindSlider(id,fmt){
+  const inp=document.getElementById(id),out=document.getElementById(id+'-out');
+  if(!inp)return()=>0;
+  inp.addEventListener('input',()=>out.textContent=fmt?fmt(parseFloat(inp.value)):parseFloat(inp.value).toFixed(1));
+  return()=>parseFloat(inp.value);
+}
+const getRotY=bindSlider('viewRotY',v=>v+'°');
+const getRotX=bindSlider('viewRotX',v=>v+'°');
+const getAutoRot=bindSlider('viewAutoRot',v=>v.toFixed(2));
+const getScale=bindSlider('viewScale',v=>Math.round(v));
+const getViewZ=bindSlider('viewZ',v=>v.toFixed(1));
+const getRes=bindSlider('viewRes',v=>Math.round(v));
+const getLineAlpha=bindSlider('lineAlpha',v=>v.toFixed(2));
+const getColorZ=bindSlider('colorZ',v=>v.toFixed(2));
+const getHueShift=bindSlider('hueShift',v=>Math.round(v));
+bindSlider('tmin',v=>v.toFixed(2));bindSlider('tmax',v=>v.toFixed(2));bindSlider('cres',v=>Math.round(v));
+bindSlider('umin',v=>v.toFixed(2));bindSlider('umax',v=>v.toFixed(2));bindSlider('vmin',v=>v.toFixed(2));bindSlider('vmax',v=>v.toFixed(2));
+bindSlider('sresU',v=>Math.round(v));bindSlider('sresV',v=>Math.round(v));
+bindSlider('xmin2',v=>v.toFixed(1));bindSlider('xmax2',v=>v.toFixed(1));
+bindSlider('thetaMax',v=>v+'π');
+
+// ── 3D ROTATION & PROJECTION ──
+function rotX(p,a){const c=Math.cos(a),s=Math.sin(a);return[p[0],p[1]*c-p[2]*s,p[1]*s+p[2]*c]}
+function rotY(p,a){const c=Math.cos(a),s=Math.sin(a);return[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c]}
+function project3d(p,dist,scale,cx,cy){
+  const z=p[2]+dist;if(z<=0.01)return null;
+  const f=dist/z;return[p[0]*f*scale+cx,p[1]*f*scale+cy,p[2]];
+}
+
+// ── BUILD MESH ──
+function buildMesh(){
+  clearError();
+  const res=getRes();
+  const sc=getScale();
+  let pts3d=[],lines=[],zMin=Infinity,zMax=-Infinity;
+  let totalPts=0;
+
+  if(currentMode==='explicit'){
+    const expr=document.getElementById('eq-explicit').value.trim();
+    const f=safeEval(expr,mscope);if(!f)return;
+    const N=res,range=5;
+    const grid=[];
+    for(let i=0;i<=N;i++){
+      grid.push([]);
+      for(let j=0;j<=N;j++){
+        const x=(i/N*2-1)*range,y=(j/N*2-1)*range;
+        const z=f({x,y});
+        const p=[x,y,isNaN(z)?0:Math.max(-5,Math.min(5,z))];
+        grid[i].push(p);
+        if(!isNaN(z)){zMin=Math.min(zMin,z);zMax=Math.max(zMax,z);}
+        totalPts++;
+      }
+    }
+    for(let i=0;i<=N;i++)for(let j=0;j<N;j++)lines.push([grid[i][j],grid[i][j+1]]);
+    for(let i=0;i<N;i++)for(let j=0;j<=N;j++)lines.push([grid[i][j],grid[i+1][j]]);
+  }
+
+  else if(currentMode==='implicit'){
+    const expr=document.getElementById('eq-implicit').value.trim();
+    const f=safeEval(expr,mscope);if(!f)return;
+    const N=res,range=2.5;
+    const nz=12;
+    for(let zi=0;zi<nz;zi++){
+      const z=-range+zi/(nz-1)*range*2;
+      const slice=[];
+      for(let i=0;i<=N;i++){slice.push([]);for(let j=0;j<=N;j++){const x=(i/N*2-1)*range,y=(j/N*2-1)*range;slice[i].push(f({x,y,z}));}}
+      for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+        const v00=slice[i][j],v10=slice[i+1][j],v01=slice[i][j+1],v11=slice[i+1][j+1];
+        const x0=(i/N*2-1)*range,x1=((i+1)/N*2-1)*range,y0=(j/N*2-1)*range,y1=((j+1)/N*2-1)*range;
+        const interp=(va,vb,xa,xb)=>xa+(xb-xa)*(-va/(vb-va));
+        const segs=[];
+        if(v00*v10<0)segs.push([[interp(v00,v10,x0,x1),y0,z]]);
+        if(v10*v11<0)segs.push([[x1,interp(v10,v11,y0,y1),z]]);
+        if(v01*v11<0)segs.push([[interp(v01,v11,x0,x1),y1,z]]);
+        if(v00*v01<0)segs.push([[x0,interp(v00,v01,y0,y1),z]]);
+        if(segs.length>=2){for(let s=0;s<segs.length-1;s++)lines.push([segs[s][0],segs[s+1][0]]);zMin=Math.min(zMin,z);zMax=Math.max(zMax,z);}
+      }
+    }
+    totalPts=lines.length*2;
+  }
+
+  else if(currentMode==='curve3d'){
+    const ex=document.getElementById('eq-cx').value.trim();
+    const ey=document.getElementById('eq-cy').value.trim();
+    const ez=document.getElementById('eq-cz').value.trim();
+    const fx=safeEval(ex,mscope),fy=safeEval(ey,mscope),fz=safeEval(ez,mscope);
+    if(!fx||!fy||!fz)return;
+    const tmin=parseFloat(document.getElementById('tmin').value);
+    const tmax=parseFloat(document.getElementById('tmax').value);
+    const N=parseInt(document.getElementById('cres').value);
+    const pts=[];
+    for(let i=0;i<=N;i++){
+      const t=tmin+(tmax-tmin)*(i/N);
+      const x=fx({t}),y=fy({t}),z=fz({t});
+      if(!isNaN(x)&&!isNaN(y)&&!isNaN(z)){pts.push([x,y,z]);zMin=Math.min(zMin,z);zMax=Math.max(zMax,z);}
+    }
+    for(let i=0;i<pts.length-1;i++)lines.push([pts[i],pts[i+1]]);
+    totalPts=pts.length;
+  }
+
+  else if(currentMode==='surface'){
+    const ex=document.getElementById('eq-sx').value.trim();
+    const ey=document.getElementById('eq-sy').value.trim();
+    const ez=document.getElementById('eq-sz').value.trim();
+    const fx=safeEval(ex,mscope),fy=safeEval(ey,mscope),fz=safeEval(ez,mscope);
+    if(!fx||!fy||!fz)return;
+    const umin=parseFloat(document.getElementById('umin').value);
+    const umax=parseFloat(document.getElementById('umax').value);
+    const vmin=parseFloat(document.getElementById('vmin').value);
+    const vmax=parseFloat(document.getElementById('vmax').value);
+    const Nu=parseInt(document.getElementById('sresU').value);
+    const Nv=parseInt(document.getElementById('sresV').value);
+    const grid=[];
+    for(let i=0;i<=Nu;i++){grid.push([]);for(let j=0;j<=Nv;j++){
+      const u=umin+(umax-umin)*(i/Nu),v=vmin+(vmax-vmin)*(j/Nv);
+      const x=fx({u,v}),y=fy({u,v}),z=fz({u,v});
+      grid[i].push([x,y,z]);
+      if(!isNaN(z)){zMin=Math.min(zMin,z);zMax=Math.max(zMax,z);}totalPts++;
+    }}
+    for(let i=0;i<=Nu;i++)for(let j=0;j<Nv;j++){if(!isNaN(grid[i][j][0])&&!isNaN(grid[i][j+1][0]))lines.push([grid[i][j],grid[i][j+1]]);}
+    for(let i=0;i<Nu;i++)for(let j=0;j<=Nv;j++){if(!isNaN(grid[i][j][0])&&!isNaN(grid[i+1][j][0]))lines.push([grid[i][j],grid[i+1][j]]);}
+  }
+
+  else if(currentMode==='curve2d'){
+    const expr=document.getElementById('eq-2d').value.trim();
+    const f=safeEval(expr,mscope);if(!f)return;
+    const xmin=parseFloat(document.getElementById('xmin2').value);
+    const xmax=parseFloat(document.getElementById('xmax2').value);
+    const N=400;const pts=[];
+    for(let i=0;i<=N;i++){
+      const x=xmin+(xmax-xmin)*(i/N),y=f({x});
+      if(!isNaN(y)&&Math.abs(y)<1e6){pts.push([x,y,0]);zMin=0;zMax=0;}
+    }
+    for(let i=0;i<pts.length-1;i++){if(Math.abs(pts[i][1]-pts[i+1][1])<5)lines.push([pts[i],pts[i+1]]);}
+    totalPts=pts.length;
+  }
+
+  else if(currentMode==='polar'){
+    const expr=document.getElementById('eq-polar').value.trim();
+    const f=safeEval(expr,mscope);if(!f)return;
+    const thetaMaxMult=parseFloat(document.getElementById('thetaMax').value);
+    const N=800,tmax=thetaMaxMult*Math.PI;
+    const pts=[];
+    for(let i=0;i<=N;i++){
+      const theta=(i/N)*tmax,r=f({theta});
+      if(!isNaN(r)&&isFinite(r)){
+        const x=r*Math.cos(theta),y=r*Math.sin(theta);
+        pts.push([x,y,0]);zMin=0;zMax=0;
+      }
+    }
+    for(let i=0;i<pts.length-1;i++)lines.push([pts[i],pts[i+1]]);
+    totalPts=pts.length;
+  }
+
+  meshData={lines,zMin,zMax,totalPts};
+  document.getElementById('info-pts').textContent=totalPts.toLocaleString();
+  document.getElementById('info-range').textContent=isFinite(zMin)?zMin.toFixed(2)+'…'+zMax.toFixed(2):'—';
+}
+
+// ── DRAW ──
+function draw(){
+  ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+  if(!meshData)return;
+  const {lines,zMin,zMax}=meshData;
+  if(!lines.length)return;
+
+  const ry=(getRotY()+animT*getAutoRot())*Math.PI/180;
+  const rx=getRotX()*Math.PI/180;
+  const scale=getScale();
+  const dist=getViewZ()*scale*1.2;
+  const alpha=getLineAlpha();
+  const cz=getColorZ();
+  const hs=getHueShift();
+  const lineColor=document.getElementById('lineColor').value;
+  const zRange=zMax-zMin||1;
+  const cx=W/2,cy=H/2;
+
+  lines.forEach(([pa,pb])=>{
+    if(!pa||!pb)return;
+    let ra=rotX(rotY([pa[0],pa[1],pa[2]],ry),rx);
+    let rb=rotX(rotY([pb[0],pb[1],pb[2]],ry),rx);
+    const ppa=project3d(ra,dist,scale,cx,cy);
+    const ppb=project3d(rb,dist,scale,cx,cy);
+    if(!ppa||!ppb)return;
+    const avgZ=(pa[2]+pb[2])/2;
+    const tn=(avgZ-zMin)/zRange;
+    let color;
+    if(cz>0.01){
+      const hue=hs+tn*180;
+      const light=35+30*tn;
+      color=`hsla(${hue},70%,${light}%,${alpha})`;
+    }else{
+      const r=parseInt(lineColor.slice(1,3),16);
+      const g=parseInt(lineColor.slice(3,5),16);
+      const b=parseInt(lineColor.slice(5,7),16);
+      color=`rgba(${r},${g},${b},${alpha})`;
+    }
+    ctx.beginPath();ctx.moveTo(ppa[0],ppa[1]);ctx.lineTo(ppb[0],ppb[1]);
+    ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();
+  });
+}
+
+// ── EXAMPLE CHIPS ──
+document.querySelectorAll('.example-chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const m=chip.dataset.mode;
+    if(m!==currentMode){
+      document.querySelector(`[data-mode="${m}"]`)?.click();
+    }
+    if(chip.dataset.eq){
+      const map={explicit:'eq-explicit',implicit:'eq-implicit',curve2d:'eq-2d',polar:'eq-polar'};
+      if(map[m])document.getElementById(map[m]).value=chip.dataset.eq;
+    }
+    if(chip.dataset.cx)document.getElementById('eq-cx').value=chip.dataset.cx;
+    if(chip.dataset.cy)document.getElementById('eq-cy').value=chip.dataset.cy;
+    if(chip.dataset.cz)document.getElementById('eq-cz').value=chip.dataset.cz;
+    if(chip.dataset.sx)document.getElementById('eq-sx').value=chip.dataset.sx;
+    if(chip.dataset.sy)document.getElementById('eq-sy').value=chip.dataset.sy;
+    if(chip.dataset.sz)document.getElementById('eq-sz').value=chip.dataset.sz;
+    buildMesh();
+  });
+});
+
+document.getElementById('btn-trace').addEventListener('click',buildMesh);
+document.getElementById('btn-pause2').addEventListener('click',function(){paused=!paused;this.textContent=paused?'▶ Reprendre':'⏸ Pause';});
+document.getElementById('btn-reset2').addEventListener('click',()=>animT=0);
+document.getElementById('btn-cap2').addEventListener('click',()=>{const a=document.createElement('a');a.download='axiom3d_eq_'+Date.now()+'.png';a.href=cv.toDataURL();a.click();});
+document.getElementById('btn-cap2').addEventListener('click',()=>{const a=document.createElement('a');a.download='axiom3d_eq_'+Date.now()+'.png';a.href=cv.toDataURL();a.click();});
+
+// Auto-retrace on slider change
+['viewRotY','viewRotX','viewAutoRot','viewScale','viewZ','viewRes','lineAlpha','colorZ','hueShift'].forEach(id=>{
+  const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{if(currentMode!=='explicit'&&currentMode!=='implicit')draw();});
+});
+
+function loop(now){
+  if(!paused){
+    animT+=(now-last)/1000;frames++;
+    if(now-lastFps>800){fps=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now;document.getElementById('info-fps2').textContent=fps;}
+    draw();
+  }
+  last=now;requestAnimationFrame(loop);
+}
+
+buildMesh();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
